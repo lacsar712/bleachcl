@@ -27,9 +27,10 @@ func (f *BleachFSM) State() model.DryState { return f.state }
 func (f *BleachFSM) Dispatch(ctx context.Context, event string) (model.DryState, error) {
 	next, ok := allowedDry(f.state, event)
 	if !ok {
-		if f.hooks != nil {
-			_ = f.hooks.RunAfter(ctx, f.state, f.state, event)
-		}
+		// Illegal transition: the state must not change and the execution
+		// chain (after-hooks / DryHeatPulse) must not fire. Running the
+		// after-hook here would let an unauthorized event drive the feed
+		// servo even while the tower sits in standby.
 		return f.state, fmt.Errorf("%s from %s: %w", event, f.state, ErrIllegalDryTransition)
 	}
 	from := f.state
