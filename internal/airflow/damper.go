@@ -52,7 +52,10 @@ func (a *DamperActuator) Register(d *Damper) {
 }
 
 func (a *DamperActuator) Move(ctx context.Context, id model.DamperID, pct float64) error {
-	return a.lock.WithLease(ctx, id, interlock.DefaultLeaseTTL, func() error {
+	return a.lock.WithLease(ctx, id, interlock.DefaultLeaseTTL, func(ctx context.Context) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		d, ok := a.dampers[id]
 		if !ok {
 			return model.Wrap("damper", "unknown", model.ErrNotFound)

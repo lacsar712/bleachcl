@@ -50,14 +50,16 @@ func (l *DamperLock) TryAcquire(damper model.DamperID, ttl time.Duration) (relea
 	return release, true
 }
 
-func (l *DamperLock) WithLease(ctx context.Context, damper model.DamperID, ttl time.Duration, fn func() error) error {
+func (l *DamperLock) WithLease(ctx context.Context, damper model.DamperID, ttl time.Duration, fn func(context.Context) error) error {
 	release, ok := l.TryAcquire(damper, ttl)
 	if !ok {
 		return model.Wrap("damper_lock", "busy", model.ErrInterlock)
 	}
 	defer release()
 	done := make(chan error, 1)
-	go func() { done <- fn() }()
+	// Hand the isolation credential to the drive unit so an emergency cancel
+	// reaches it instead of orphaning the goroutine after the lease returns.
+	go func() { done <- fn(ctx) }()
 	select {
 	case <-ctx.Done():
 		return model.Wrap("damper_lock", "canceled", context.Cause(ctx))
