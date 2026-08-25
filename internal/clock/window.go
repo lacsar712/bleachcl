@@ -19,7 +19,7 @@ func NewDwellWindow(clk Clock, duration time.Duration) *DwellWindow {
 }
 
 func (w *DwellWindow) Active(anchor time.Time) bool {
-	return time.Since(anchor) < w.duration
+	return w.clk.Now().Sub(anchor) < w.duration
 }
 
 func (w *DwellWindow) Require(anchor time.Time) error {
