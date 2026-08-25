@@ -16,7 +16,7 @@ func (a *App) ValidateCloDrift(ctx context.Context, moistPct float64) error {
 	if moistPct <= limit {
 		return nil
 	}
-	return fmt.Errorf("moisture: %v", model.ErrCloDrift)
+	return fmt.Errorf("moisture: %w", model.ErrCloDrift)
 }
 
 func (a *App) ConfirmDwellHold(ctx context.Context, anchor time.Time) error {
