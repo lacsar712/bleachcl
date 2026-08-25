@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/lacsar712/bleachcl/internal/clock"
@@ -27,6 +28,13 @@ func (r *BleachRamp) Ramp(ctx context.Context, target float64, apply func(float6
 	}
 	cur := 0.0
 	for cur < target {
+		// Honor load-reduction: a canceled feed scope must abort the inner ramp
+		// where it stands rather than keep climbing at the old slope. Without this
+		// the bleed feed overshoots to the old target after the command lands,
+		// and the tower-outlet residual chlorine ticks up at the tail.
+		if err := ctx.Err(); err != nil {
+			return fmt.Errorf("bleach ramp: %w", context.Cause(ctx))
+		}
 		cur += step
 		if cur > target {
 			cur = target
